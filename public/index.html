@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VeloMetric Ride Demo</title>
+<title>VeloMetric Rides</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout: phone (the Ride app) on the left, "behind the scenes" (Pod, Core, Vault, texts) on the right. */
+/* Layout: one column. Title, then the table of real rides from the VeloMetric app. */
 :root {
   --bg: #eaf0f7;
   --surface: #ffffff;
@@ -16,554 +16,78 @@
   --muted: #5a6a80;
   --line: #d6dfea;
   --accent: #1f5fe0;
-  --accent-soft: #e3ecff;
   --ok: #12804c;
   --warn: #a86300;
   --bad: #c62828;
-  --phone-frame: #111826;
   --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0a1019; --surface: #121b29; --ink: #e5ecf6; --muted: #8e9fb7; --line: #23324a;
-    --accent: #6b97ff; --accent-soft: #1a2a4a; --ok: #3ccf8e; --warn: #f0b54a; --bad: #ff6b6b;
-    --phone-frame: #000000; color-scheme: dark;
+    --accent: #6b97ff; --ok: #3ccf8e; --warn: #f0b54a; --bad: #ff6b6b; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0a1019; --surface: #121b29; --ink: #e5ecf6; --muted: #8e9fb7; --line: #23324a;
-  --accent: #6b97ff; --accent-soft: #1a2a4a; --ok: #3ccf8e; --warn: #f0b54a; --bad: #ff6b6b;
-  --phone-frame: #000000; color-scheme: dark;
+  --accent: #6b97ff; --ok: #3ccf8e; --warn: #f0b54a; --bad: #ff6b6b; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); padding: 24px 16px 48px; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
-h1 { font-size: 34px; font-weight: 700; }
-h2 { font-size: 20px; font-weight: 600; }
-h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-family: var(--font-body); }
-.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
-.intro p { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
-.grid { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
-@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .phone { margin: 0 auto; } }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); padding: 32px 16px 48px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h1 { font-size: 36px; font-weight: 700; }
+h2 { font-size: 22px; font-weight: 600; }
+.wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: 20px; }
+.intro p { margin: 6px 0 0; color: var(--muted); max-width: 65ch; }
 
-button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; font-weight: 500; }
-button:hover:not(:disabled) { border-color: var(--accent); }
-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-button:disabled { opacity: .45; cursor: not-allowed; }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
-
-/* Phone */
-.phone { width: 360px; max-width: 100%; background: var(--phone-frame); border-radius: 44px; padding: 12px; box-shadow: 0 20px 50px rgba(10,20,40,.25); }
-.screen { background: var(--surface); border-radius: 34px; overflow: hidden; position: relative; min-height: 700px; display: flex; flex-direction: column; }
-.statusbar { display: flex; justify-content: space-between; padding: 12px 24px 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.appbody { padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
-.apphead { display: flex; justify-content: space-between; align-items: center; }
-.apphead h2 { font-size: 26px; }
-.podchip { display: flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); }
+.panel { background: var(--surface); border: 1px solid var(--accent); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
-.gauge { width: 100%; height: 170px; display: block; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.stat { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
-.stat b { display: block; font-family: var(--font-display); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.stat span { font-size: 11.5px; color: var(--muted); }
-.bigbtn { width: 100%; padding: 14px; font-size: 17px; font-weight: 600; border-radius: 14px; }
-.history { display: grid; gap: 6px; }
-.ride-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
-.ride-row small { color: var(--muted); display: block; font-size: 11.5px; }
-.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
-.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.info { color: var(--accent); } .pill.bad { color: var(--bad); }
-.empty { color: var(--muted); font-size: 13px; }
 
-/* Fall overlay */
-.overlay { position: absolute; inset: 0; background: var(--bad); color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px; text-align: center; }
-.overlay.show { display: flex; }
-.overlay h2 { font-size: 30px; }
-.overlay .count { font-family: var(--font-display); font-size: 96px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.overlay p { margin: 0; opacity: .92; }
-.overlay button { width: 100%; padding: 14px; font-size: 18px; font-weight: 600; border-radius: 14px; }
-.btn-ok { background: #fff; color: #111; border-color: #fff; }
-.btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.7); }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; font-weight: 500; }
+button:hover { border-color: var(--accent); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Right side */
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
-.side { display: grid; gap: 16px; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.toggle { display: inline-flex; align-items: center; gap: 8px; }
-.hint { color: var(--muted); font-size: 13px; margin: 0; }
-
-.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; position: relative; }
-@media (max-width: 560px) { .flow { grid-template-columns: repeat(2, 1fr); } }
-.node { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; transition: border-color .2s, box-shadow .2s; }
-.node strong { font-family: var(--font-display); font-size: 18px; display: block; }
-.node span { font-size: 12px; color: var(--muted); display: block; }
-.node em { font-style: normal; font-size: 11.5px; display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.node.flash { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-@media (prefers-reduced-motion: reduce) { .node { transition: none; } }
-
-.log { font: 12.5px/1.5 var(--font-mono); height: 300px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; align-content: start; gap: 3px; }
-.log div { display: grid; grid-template-columns: 62px 58px 1fr; gap: 8px; }
-.log time { color: var(--muted); font-variant-numeric: tabular-nums; }
-.tag { font-weight: 500; }
-.tag.pod { color: #0e8fa8; } .tag.app { color: var(--accent); } .tag.core { color: #7b4fd6; } .tag.vault { color: var(--ok); } .tag.sms { color: var(--bad); }
-.log .msg { word-break: break-word; }
-
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-@media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
 .tablewrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-th { font-weight: 600; color: var(--muted); font-size: 12px; }
-.sms-bubble { background: var(--accent-soft); border-radius: 16px 16px 16px 4px; padding: 10px 14px; font-size: 14px; max-width: 42ch; }
-.sms-meta { font-size: 12px; color: var(--muted); }
-.real-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.live { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
-.panel.real { border-color: var(--accent); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+.empty { color: var(--muted); white-space: normal; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="intro">
-    <h1>VeloMetric Ride Demo</h1>
-    <p>A pretend ride from Start to Finish. Use the phone on the left like the Ride app, and watch the right side to see where the data goes. Everything is simulated in your browser: there is no real Pod, server, or text message.</p>
+    <h1>VeloMetric Rides</h1>
+    <p>Rides recorded with the VeloMetric app. A ride shows up here a few seconds after you tap Finish.</p>
   </header>
 
-  <div class="grid">
-    <!-- PHONE -->
-    <div class="phone" aria-label="Ride app on a phone">
-      <div class="screen">
-        <div class="statusbar"><span id="clock">9:41</span><span id="sigIcon">5G ●●●●</span></div>
-        <div class="appbody">
-          <div class="apphead">
-            <h2>Ride</h2>
-            <div class="podchip"><span class="dot ok" id="podDot"></span><span id="podText">Pod connected · 87%</span></div>
-          </div>
-
-          <canvas class="gauge" id="gauge" width="640" height="340" aria-label="Lean angle"></canvas>
-
-          <div class="stats">
-            <div class="stat"><b id="sSpeed">0.0</b><span>km/h</span></div>
-            <div class="stat"><b id="sDist">0.00</b><span>km</span></div>
-            <div class="stat"><b id="sTime">00:00</b><span>time</span></div>
-          </div>
-
-          <button class="bigbtn btn-primary" id="rideBtn">Start ride</button>
-          <button id="podBtn">Disconnect Pod</button>
-
-          <div class="history">
-            <h3>Your rides</h3>
-            <div id="history"></div>
-          </div>
-        </div>
-
-        <div class="overlay" id="overlay" role="alertdialog" aria-labelledby="ovTitle">
-          <h2 id="ovTitle">Did you crash?</h2>
-          <div class="count" id="ovCount">15</div>
-          <p id="ovText">If you don't tap "I'm OK", we'll text your emergency contact with your location.</p>
-          <button class="btn-ok" id="okBtn">I'm OK</button>
-          <button class="btn-ghost" id="callBtn">Call 911 now</button>
-        </div>
+  <section class="panel" aria-labelledby="realTitle">
+    <div class="head">
+      <h2 id="realTitle">Your rides</h2>
+      <div class="controls">
+        <span class="live"><span class="dot" id="realDot"></span><span id="realStatus">Loading…</span></span>
+        <button id="realRefresh">Refresh</button>
       </div>
     </div>
-
-    <!-- BEHIND THE SCENES -->
-    <div class="side">
-      <section class="panel real" aria-labelledby="realTitle">
-        <div class="real-head">
-          <h2 id="realTitle">Your real rides from the VeloMetric app</h2>
-          <div class="controls">
-            <span class="live"><span class="dot" id="realDot"></span><span id="realStatus">Loading…</span></span>
-            <button id="realRefresh">Refresh</button>
-          </div>
-        </div>
-        <div class="tablewrap">
-          <table>
-            <thead><tr><th>Ride</th><th>Date</th><th>km</th><th>Time</th><th>Top km/h</th><th>Max lean</th><th>Hard brakes</th></tr></thead>
-            <tbody id="realRides"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
-          </table>
-        </div>
-        <p class="hint">These come from your Supabase database. A ride appears here a few seconds after you tap Finish in the app. GPS routes stay private and are never shown here. Everything below this box is the pretend demo.</p>
-      </section>
-      <section class="panel">
-        <h2>Try it</h2>
-        <div class="controls">
-          <label class="toggle"><input type="checkbox" id="sigToggle" checked> Phone has signal</label>
-          <button class="btn-danger" id="crashBtn" disabled>Simulate a crash</button>
-          <button id="resetBtn">Reset demo</button>
-        </div>
-        <p class="hint" id="hint">Tap <b>Start ride</b> on the phone. Then try a crash, or turn signal off before you tap Finish to see the upload wait and retry.</p>
-      </section>
-
-      <section class="panel">
-        <h2>Where the data goes</h2>
-        <div class="flow">
-          <div class="node" id="n-pod"><strong>Pod</strong><span>Motion sensor on the bike</span><em id="m-pod">0 readings sent</em></div>
-          <div class="node" id="n-app"><strong>Ride app</strong><span>Saves on the phone first</span><em id="m-app">0 waiting to upload</em></div>
-          <div class="node" id="n-core"><strong>Core</strong><span>Server: checks and works out stats</span><em id="m-core">Idle</em></div>
-          <div class="node" id="n-vault"><strong>Vault</strong><span>Database and file storage</span><em id="m-vault">1 ride stored</em></div>
-        </div>
-        <h3>Live log</h3>
-        <div class="log" id="log" aria-live="polite"></div>
-      </section>
-
-      <div class="two">
-        <section class="panel">
-          <h2>Vault: saved rides</h2>
-          <div class="tablewrap">
-            <table>
-              <thead><tr><th>Ride</th><th>km</th><th>Avg km/h</th><th>Max lean</th><th>Raw file</th></tr></thead>
-              <tbody id="vault"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="panel">
-          <h2>Emergency text</h2>
-          <div id="sms"><p class="hint">No alerts sent. Start a ride and tap <b>Simulate a crash</b>, then let the countdown run out.</p></div>
-        </section>
-      </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Ride</th><th>Date</th><th>km</th><th>Time</th><th>Top km/h</th><th>Max lean</th><th>Hard brakes</th></tr></thead>
+        <tbody id="realRides"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+      </table>
     </div>
-  </div>
+    <p class="hint">GPS routes stay private and are never shown here.</p>
+  </section>
 </div>
 
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const pad = n => String(n).padStart(2, "0");
-  const fmtTime = s => pad(Math.floor(s / 60)) + ":" + pad(Math.floor(s % 60));
-  const now = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); };
-  const uid = () => "r_" + Math.random().toString(36).slice(2, 8);
-  const COUNTDOWN = 15; // a real app would use about 30 seconds
-
-  let S;
-  function freshState() {
-    return {
-      pod: { connected: true, battery: 87, seq: 0, sent: 0 },
-      signal: true,
-      ride: null, lean: 0,
-      rides: [], vault: [],
-      queue: [], busy: false, retryTimer: null, retryDelay: 2,
-      fall: null, lastSms: null,
-      gen: (S ? S.gen + 1 : 1)
-    };
-  }
-
-  // ---------- log + flow ----------
-  function log(src, msg) {
-    const el = $("log");
-    const row = document.createElement("div");
-    row.innerHTML = `<time>${now()}</time><span class="tag ${src}">${src.toUpperCase()}</span><span class="msg"></span>`;
-    row.querySelector(".msg").textContent = msg;
-    el.prepend(row);
-    while (el.children.length > 120) el.lastChild.remove();
-    const node = $("n-" + (src === "sms" ? "core" : src));
-    if (node) { node.classList.add("flash"); clearTimeout(node._t); node._t = setTimeout(() => node.classList.remove("flash"), 500); }
-  }
-
-  // ---------- render ----------
-  function render() {
-    const p = S.pod, r = S.ride;
-    $("podDot").className = "dot " + (p.connected ? "ok" : "bad");
-    $("podText").textContent = p.connected ? `Pod connected · ${p.battery}%` : "Pod not connected";
-    $("podBtn").textContent = p.connected ? "Disconnect Pod" : "Connect Pod";
-    $("podBtn").disabled = !!r;
-    $("sigIcon").textContent = S.signal ? "5G ●●●●" : "No signal";
-    $("rideBtn").textContent = r ? "Finish ride" : "Start ride";
-    $("rideBtn").className = "bigbtn " + (r ? "btn-danger" : "btn-primary");
-    $("rideBtn").disabled = !r && !p.connected;
-    $("crashBtn").disabled = !r || !!S.fall;
-    $("sSpeed").textContent = r ? r.speed.toFixed(1) : "0.0";
-    $("sDist").textContent = r ? r.dist.toFixed(2) : "0.00";
-    $("sTime").textContent = r ? fmtTime(r.t) : "00:00";
-    $("m-pod").textContent = `${p.sent.toLocaleString()} readings sent`;
-    const waiting = S.queue.length;
-    $("m-app").textContent = `${waiting} waiting to upload`;
-    $("m-vault").textContent = `${S.vault.length} ride${S.vault.length === 1 ? "" : "s"} stored`;
-    renderHistory(); renderVault(); drawGauge();
-  }
-
-  const STATUS = {
-    recording: ["Recording", "info"], waiting: ["Waiting for signal", "warn"],
-    uploading: ["Uploading", "info"], done: ["Uploaded", "ok"]
-  };
-  function renderHistory() {
-    const el = $("history");
-    if (!S.rides.length) { el.innerHTML = '<p class="empty">No rides yet.</p>'; return; }
-    el.innerHTML = "";
-    S.rides.slice(0, 4).forEach(ride => {
-      const [label, cls] = STATUS[ride.status];
-      const row = document.createElement("div");
-      row.className = "ride-row";
-      row.innerHTML = `<div><b></b><small></small></div><span class="pill ${cls}">${label}</span>`;
-      row.querySelector("b").textContent = ride.name;
-      row.querySelector("small").textContent = `${ride.dist.toFixed(2)} km · ${fmtTime(ride.duration)} · max lean ${Math.round(ride.maxLean)}°`;
-      el.appendChild(row);
-    });
-  }
-  function renderVault() {
-    $("vault").innerHTML = S.vault.map(v =>
-      `<tr><td>${v.name}</td><td>${v.dist.toFixed(2)}</td><td>${v.avg.toFixed(1)}</td><td>${Math.round(v.maxLean)}°</td><td>${v.kb} KB</td></tr>`
-    ).join("") || '<tr><td colspan="5" class="empty">Empty</td></tr>';
-  }
-
-  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
-  function drawGauge() {
-    const c = $("gauge"), g = c.getContext("2d");
-    const W = c.width, H = c.height, cx = W / 2, cy = H - 40, R = 230;
-    g.clearRect(0, 0, W, H);
-    const toA = deg => -Math.PI / 2 + (deg / 60) * (Math.PI / 2.4);
-    // track
-    g.lineCap = "round"; g.lineWidth = 26;
-    g.strokeStyle = cssVar("--line");
-    g.beginPath(); g.arc(cx, cy, R, toA(-60), toA(60)); g.stroke();
-    // fill
-    const lean = Math.max(-60, Math.min(60, S.lean));
-    g.strokeStyle = Math.abs(S.lean) > 45 ? cssVar("--bad") : cssVar("--accent");
-    g.beginPath();
-    lean >= 0 ? g.arc(cx, cy, R, toA(0), toA(lean)) : g.arc(cx, cy, R, toA(lean), toA(0));
-    g.stroke();
-    // ticks
-    g.fillStyle = cssVar("--muted"); g.font = "500 22px 'IBM Plex Sans', sans-serif"; g.textAlign = "center";
-    [-45, -30, 0, 30, 45].forEach(d => { const a = toA(d); g.fillText(Math.abs(d) + "°", cx + Math.cos(a) * (R - 50), cy + Math.sin(a) * (R - 50) + 8); });
-    // bike line
-    const a = toA(S.lean);
-    g.strokeStyle = cssVar("--ink"); g.lineWidth = 10;
-    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (R - 90), cy + Math.sin(a) * (R - 90)); g.stroke();
-    g.fillStyle = cssVar("--ink"); g.beginPath(); g.arc(cx, cy, 14, 0, Math.PI * 2); g.fill();
-    // value
-    g.font = "700 64px 'Barlow Semi Condensed', sans-serif"; g.textAlign = "left";
-    g.fillText(Math.round(Math.abs(S.lean)) + "°", 20, 64);
-    g.font = "500 22px 'IBM Plex Sans', sans-serif"; g.fillStyle = cssVar("--muted");
-    g.fillText(S.ride ? (S.lean < -2 ? "lean left" : S.lean > 2 ? "lean right" : "upright") : "lean angle", 20, 96);
-  }
-
-  // ---------- ride simulation ----------
-  let tickTimer = null;
-  function startRide() {
-    S.ride = { id: uid(), start: new Date(), t: 0, speed: 0, dist: 0, maxLean: 0, speedSum: 0, n: 0, samples: 0, lastBatch: 0, paused: false };
-    S.pod.seq = 0;
-    log("app", `Start tapped. New ride ${S.ride.id}. Told the Pod to start recording.`);
-    log("pod", "Recording motion at 50 readings per second. Sending in batches of 50.");
-    tickTimer = setInterval(tick, 100);
-    render();
-  }
-
-  function tick() {
-    const r = S.ride; if (!r) return;
-    r.t += 0.1;
-    if (!r.paused) {
-      const noise = () => (Math.random() - 0.5);
-      S.lean = 30 * Math.sin(r.t * 0.6) + 8 * Math.sin(r.t * 0.17) + noise() * 3;
-      r.speed = Math.max(0, 25 + 5 * Math.sin(r.t * 0.2) + noise() * 1.5);
-      r.dist += r.speed / 3600 * 0.1 * 6; // sped up 6x so the distance moves in a short demo
-      r.maxLean = Math.max(r.maxLean, Math.abs(S.lean));
-      r.speedSum += r.speed; r.n++;
-    }
-    if (Math.floor(r.t) > r.lastBatch) {
-      r.lastBatch = Math.floor(r.t);
-      S.pod.seq++; r.samples += 50; S.pod.sent += 50;
-      const seq = S.pod.seq;
-      if (Math.random() < 0.05) {
-        log("pod", `Batch #${seq} lost over Bluetooth.`);
-        log("app", `Batch #${seq} is missing. Asked the Pod to send it again.`);
-        setTimeout(() => S.ride && log("pod", `Re-sent batch #${seq}. Nothing lost.`), 400);
-      } else if (seq % 5 === 0) {
-        log("app", `Got batches #${seq - 4} to #${seq} (250 readings). Saved to the phone.`);
-      }
-      if (seq % 20 === 0 && S.pod.battery > 5) S.pod.battery--;
-    }
-    render();
-  }
-
-  function finishRide() {
-    const r = S.ride; clearInterval(tickTimer); S.ride = null; S.lean = 0;
-    const ride = {
-      id: r.id, name: "Ride " + r.start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-      duration: r.t, dist: r.dist, avg: r.n ? r.speedSum / r.n : 0, maxLean: r.maxLean,
-      samples: r.samples, kb: Math.max(1, Math.round(r.samples * 12 / 1024 * 0.35)), status: "waiting"
-    };
-    S.rides.unshift(ride);
-    log("pod", "Stop received. Recording ended.");
-    log("app", `Finish tapped. Ride saved on the phone (${ride.samples.toLocaleString()} readings). Added to the upload list.`);
-    enqueue({ type: "ride", ride });
-  }
-
-  // ---------- fall alert ----------
-  function crash() {
-    const r = S.ride; if (!r || S.fall) return;
-    r.paused = true; r.speed = 0; S.lean = 84;
-    log("pod", "Fall detected on the Pod (impact 6.4 g, lean 84°). Sent an URGENT event to the phone.");
-    log("app", `Urgent event received. Showing the ${COUNTDOWN}-second countdown.`);
-    S.fall = { left: COUNTDOWN, timer: null, gen: S.gen };
-    $("ovTitle").textContent = "Did you crash?";
-    $("ovText").textContent = "If you don't tap \"I'm OK\", we'll text your emergency contact with your location.";
-    $("ovCount").style.display = ""; $("okBtn").textContent = "I'm OK"; $("callBtn").style.display = "";
-    $("overlay").classList.add("show"); $("okBtn").focus();
-    $("ovCount").textContent = S.fall.left;
-    S.fall.timer = setInterval(() => {
-      S.fall.left--; $("ovCount").textContent = S.fall.left;
-      if (S.fall.left <= 0) { clearInterval(S.fall.timer); sendAlert(); }
-    }, 1000);
-    render();
-  }
-
-  function sendAlert() {
-    S.fall.done = true;
-    log("app", "Countdown ended with no answer. Sending an emergency alert.");
-    $("ovTitle").textContent = S.signal ? "Alerting your contact" : "Waiting for signal";
-    $("ovCount").style.display = "none";
-    $("ovText").textContent = S.signal
-      ? "We're sending your location to Mom (555-0142)."
-      : "No signal right now. We'll keep trying and send it the moment you have signal. If you can, call for help.";
-    $("okBtn").textContent = "Close";
-    enqueue({ type: "alert", at: new Date() }, true);
-  }
-
-  function closeOverlay() {
-    const f = S.fall; if (!f) return;
-    clearInterval(f.timer);
-    if (!f.done) log("app", "Rider tapped \"I'm OK\". Alert cancelled. Ride continues.");
-    $("overlay").classList.remove("show");
-    S.fall = null;
-    if (S.ride) S.ride.paused = false;
-    render();
-  }
-
-  // ---------- upload queue ----------
-  function enqueue(job, urgent) {
-    urgent ? S.queue.unshift(job) : S.queue.push(job);
-    render(); processQueue();
-  }
-
-  function scheduleRetry() {
-    clearTimeout(S.retryTimer);
-    const d = S.retryDelay;
-    log("app", `No signal. ${S.queue.length} item${S.queue.length === 1 ? "" : "s"} waiting. Will try again in ${d}s.`);
-    S.retryTimer = setTimeout(() => { S.retryTimer = null; processQueue(); }, d * 1000);
-    S.retryDelay = Math.min(d * 2, 16);
-  }
-
-  async function processQueue() {
-    if (S.busy || !S.queue.length) return;
-    const gen = S.gen;
-    if (!S.signal) {
-      S.queue.forEach(j => { if (j.ride) j.ride.status = "waiting"; });
-      render();
-      if (!S.retryTimer) scheduleRetry();
-      return;
-    }
-    clearTimeout(S.retryTimer); S.retryTimer = null; S.retryDelay = 2;
-    S.busy = true;
-    const job = S.queue[0];
-    const ok = job.type === "alert" ? await uploadAlert(job, gen) : await uploadRide(job.ride, gen);
-    if (gen !== S.gen) return;
-    S.busy = false;
-    if (ok) S.queue.shift();
-    $("m-core").textContent = "Idle";
-    render();
-    processQueue();
-  }
-
-  async function step(gen, ms) { await sleep(ms); return gen === S.gen && S.signal; }
-
-  async function uploadRide(ride, gen) {
-    ride.status = "uploading"; render();
-    $("m-core").textContent = "Receiving ride";
-    log("app", `POST /rides  {id: "${ride.id}", km: ${ride.dist.toFixed(2)}, time: "${fmtTime(ride.duration)}", pod: "VM-POD-0042"}`);
-    if (!await step(gen, 700)) return lost(ride, gen);
-    log("core", "201 Created. Ride info checked and saved. Here is a private link to upload the raw file.");
-    log("app", `Uploading raw motion + GPS file (${ride.kb} KB, zipped)...`);
-    if (!await step(gen, 1100)) return lost(ride, gen);
-    log("vault", `Saved raw file rides/${ride.id}.bin.gz`);
-    $("m-core").textContent = "Working out stats";
-    log("core", "Working out ride stats: average speed, max lean, hard braking...");
-    if (!await step(gen, 900)) return lost(ride, gen);
-    S.vault.unshift({ name: ride.name, dist: ride.dist, avg: ride.avg, maxLean: ride.maxLean, kb: ride.kb });
-    log("vault", `Saved stats for ${ride.name}: ${ride.avg.toFixed(1)} km/h avg, ${Math.round(ride.maxLean)}° max lean.`);
-    log("app", "Server confirmed. Ride marked as uploaded. Raw data can now be cleared from the phone.");
-    ride.status = "done";
-    return true;
-  }
-
-  async function uploadAlert(job, gen) {
-    $("m-core").textContent = "Sending alert";
-    log("app", "POST /alerts  {rider: \"Spenser\", lat: 43.6532, lng: -79.3832, type: \"fall\"}");
-    if (!await step(gen, 600)) return lost(null, gen);
-    log("core", "Alert received. Sending a text to Mom (555-0142) via Twilio.");
-    if (!await step(gen, 700)) return lost(null, gen);
-    const t = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    log("sms", "Text delivered to Mom (555-0142).");
-    S.lastSms = t;
-    $("sms").innerHTML = `<div class="sms-meta">To: Mom (555-0142) · ${t} · <span class="pill ok">Delivered (simulated)</span></div>
-      <div class="sms-bubble">VeloMetric alert: Spenser may have crashed at ${t}. Last location: maps.google.com/?q=43.6532,-79.3832. They did not answer the safety check. Please call them.</div>
-      <p class="hint">In a real app the server sends this, because an iPhone app can't send a text by itself.</p>`;
-    if (S.fall) {
-      $("ovTitle").textContent = "Contact alerted";
-      $("ovText").textContent = "Mom (555-0142) got a text with your location.";
-    }
-    return true;
-  }
-
-  function lost(ride, gen) {
-    if (gen !== S.gen) return false;
-    log("app", "Signal lost during upload. Will retry from the start (the server ignores duplicates).");
-    if (ride) ride.status = "waiting";
-    return false;
-  }
-
-  // ---------- events ----------
-  $("rideBtn").addEventListener("click", () => S.ride ? finishRide() : startRide());
-  $("podBtn").addEventListener("click", () => {
-    S.pod.connected = !S.pod.connected;
-    log("app", S.pod.connected ? "Connected to Pod VM-POD-0042 over Bluetooth." : "Pod disconnected.");
-    render();
-  });
-  $("crashBtn").addEventListener("click", crash);
-  $("okBtn").addEventListener("click", closeOverlay);
-  $("callBtn").addEventListener("click", () => log("app", "\"Call 911\" tapped. A real app would open the phone dialer here."));
-  $("sigToggle").addEventListener("change", e => {
-    S.signal = e.target.checked;
-    log("app", S.signal ? "Signal is back. Trying uploads now." : "Signal lost. Uploads will wait.");
-    if (S.signal) { clearTimeout(S.retryTimer); S.retryTimer = null; processQueue(); }
-    render();
-  });
-  $("resetBtn").addEventListener("click", reset);
-  window.addEventListener("keydown", e => { if (e.key === "Escape" && S.fall && S.fall.done) closeOverlay(); });
-  if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawGauge);
-  new MutationObserver(drawGauge).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
-  function reset() {
-    clearInterval(tickTimer);
-    if (S && S.fall) clearInterval(S.fall.timer);
-    if (S) clearTimeout(S.retryTimer);
-    S = freshState();
-    $("overlay").classList.remove("show");
-    $("sigToggle").checked = true;
-    $("log").innerHTML = "";
-    $("sms").innerHTML = '<p class="hint">No alerts sent. Start a ride and tap <b>Simulate a crash</b>, then let the countdown run out.</p>';
-    $("m-core").textContent = "Idle";
-    // example ride so the page opens in a working state
-    const ex = { id: "r_example", name: "Example ride", duration: 1520, dist: 11.84, avg: 24.6, maxLean: 38, samples: 76000, kb: 312, status: "done" };
-    S.rides.push(ex);
-    S.vault.push({ name: ex.name, dist: ex.dist, avg: ex.avg, maxLean: ex.maxLean, kb: ex.kb });
-    log("vault", "Example ride already stored from earlier.");
-    log("app", "Connected to Pod VM-POD-0042 over Bluetooth. Ready.");
-    render();
-  }
-
-  function clock() { const d = new Date(); $("clock").textContent = d.getHours() % 12 || 12; $("clock").textContent += ":" + pad(d.getMinutes()); }
-  clock(); setInterval(clock, 15000);
-  reset();
-  if (document.fonts) document.fonts.ready.then(drawGauge);
-})();
-
-// ---------- real rides from Supabase ----------
 (() => {
   const URL_BASE = "https://lzlsownkuggmazxkhdwx.supabase.co/rest/v1/ride_summaries";
   const KEY = "sb_publishable_sAEEz7t9FsiZTiXNvpb6XA_bClWXRar"; // public key: safe to be in a web page
@@ -577,7 +101,7 @@ th { font-weight: 600; color: var(--muted); font-size: 12px; }
   async function load() {
     setStatus("Loading…", "warn");
     try {
-      const res = await fetch(URL_BASE + "?select=*&order=start_at.desc&limit=50", { headers: { apikey: KEY } });
+      const res = await fetch(URL_BASE + "?select=*&order=start_at.desc&limit=100", { headers: { apikey: KEY } });
       if (!res.ok) throw new Error("Server said " + res.status);
       const rows = await res.json();
       $("realRides").innerHTML = rows.length ? rows.map(r => `<tr>
@@ -591,7 +115,7 @@ th { font-weight: 600; color: var(--muted); font-size: 12px; }
         : '<tr><td colspan="7" class="empty">No rides yet. Finish a ride in the app and it will show up here.</td></tr>';
       setStatus(`${rows.length} ride${rows.length === 1 ? "" : "s"} · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`, "ok");
     } catch (e) {
-      $("realRides").innerHTML = '<tr><td colspan="7" class="empty">Couldn\'t load real rides here. This page has to be opened from your own computer or a site like Netlify, because claude.ai blocks connections to other websites.</td></tr>';
+      $("realRides").innerHTML = '<tr><td colspan="7" class="empty">Couldn\'t load rides. Check your internet connection and tap Refresh.</td></tr>';
       setStatus("Not connected", "bad");
     }
   }

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>VeloMetric Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Layout: sign-in card, then summary tiles -> weekly chart -> rides table -> selected ride (map, charts, events). */
+:root {
+  --bg: #eaf0f7;
+  --surface: #ffffff;
+  --ink: #0f1b2d;
+  --muted: #5a6a80;
+  --line: #d6dfea;
+  --accent: #1f5fe0;
+  --accent-soft: #e3ecff;
+  --ok: #12804c;
+  --bad: #c62828;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a1019; --surface: #121b29; --ink: #e5ecf6; --muted: #8e9fb7; --line: #23324a;
+    --accent: #6b97ff; --accent-soft: #1a2a4a; --ok: #3ccf8e; --bad: #ff6b6b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a1019; --surface: #121b29; --ink: #e5ecf6; --muted: #8e9fb7; --line: #23324a;
+  --accent: #6b97ff; --accent-soft: #1a2a4a; --ok: #3ccf8e; --bad: #ff6b6b; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); padding: 28px 16px 48px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h1 { font-size: 34px; font-weight: 700; }
+h2 { font-size: 21px; font-weight: 600; }
+h3 { font-size: 13px; font-weight: 600; font-family: var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.top p { margin: 2px 0 0; color: var(--muted); }
+.who { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.err { color: var(--bad); font-size: 14px; margin: 0; min-height: 1.5em; }
+[hidden] { display: none !important; }
+
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; font-weight: 500; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, tr:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: wait; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Sign in */
+.login { max-width: 400px; margin: 40px auto 0; }
+.login label { display: grid; gap: 4px; font-size: 14px; font-weight: 500; }
+.login input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+
+/* Tiles */
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+@media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.tile span { font-size: 12.5px; color: var(--muted); display: block; }
+.tile b { font-family: var(--font-display); font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.tile small { font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+
+/* Charts */
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--muted); font: 11px var(--font-body); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .bar { fill: var(--accent); }
+.chart .bar:hover, .chart .bar.on { fill: var(--ink); }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart .area { fill: var(--accent); opacity: .12; }
+.chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .mk { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12.5px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); font-variant-numeric: tabular-nums; z-index: 5; }
+
+/* Table */
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--accent-soft); }
+tbody tr.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.empty { color: var(--muted); white-space: normal; cursor: default; }
+
+/* Ride detail */
+.detail { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .detail { grid-template-columns: 1fr; } }
+#map { height: 380px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.nomap { height: 380px; border-radius: 12px; border: 1px dashed var(--line); display: grid; place-items: center; color: var(--muted); text-align: center; padding: 20px; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.ramp { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #a9c6ff, #1f5fe0, #0a2a7a); }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fact { border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.fact span { font-size: 11.5px; color: var(--muted); display: block; }
+.fact b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.events { display: grid; gap: 4px; max-height: 220px; overflow-y: auto; font-size: 13.5px; }
+.ev { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 5px 2px; }
+.ev span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.leaflet-container { font-family: var(--font-body); }
+.filterbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.filterbar label { font-size: 14px; font-weight: 600; }
+.filterbar select { font: inherit; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 180px; }
+.filterbar select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>VeloMetric Studio</h1>
+      <p>Private dashboard for the VeloMetric team.</p>
+    </div>
+    <div class="who" id="who" hidden>
+      <span id="whoEmail"></span>
+      <button id="refreshBtn">Refresh</button>
+      <button id="signOutBtn">Sign out</button>
+    </div>
+  </div>
+
+  <!-- SIGN IN -->
+  <form class="panel login" id="loginForm" hidden>
+    <h2>Sign in</h2>
+    <label for="email">Email <input id="email" type="email" autocomplete="username" required></label>
+    <label for="password">Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn-primary" id="loginBtn" type="submit">Sign in</button>
+    <p class="err" id="loginErr" role="alert"></p>
+    <p class="hint">Only people added as admins in Supabase can see rides here.</p>
+  </form>
+
+  <!-- NOT AN ADMIN -->
+  <section class="panel" id="notAdmin" hidden>
+    <h2>You're signed in, but you're not an admin yet</h2>
+    <p class="hint">Ask the project owner to add your account to the admins list in Supabase, then tap Refresh.</p>
+  </section>
+
+  <!-- DASHBOARD -->
+  <div id="dash" hidden style="display:grid; gap:18px;">
+    <div class="filterbar">
+      <label for="riderFilter">Rider</label>
+      <select id="riderFilter"><option value="">Everyone</option></select>
+      <span class="hint" id="riderHint"></span>
+    </div>
+    <div class="tiles" id="tiles"></div>
+
+    <section class="panel">
+      <h2>Distance per week</h2>
+      <div class="chart" id="weekChart"></div>
+      <p class="hint">Last 12 weeks, Monday to Sunday. Hover a bar for the exact number.</p>
+    </section>
+
+    <section class="panel">
+      <h2>All rides</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Ride</th><th>Rider</th><th>Date</th><th>km</th><th>Moving time</th><th>Avg km/h</th><th>Top km/h</th><th>Lean L</th><th>Lean R</th><th>Hard brakes</th><th>Jumps</th><th>Road</th></tr></thead>
+          <tbody id="rideRows"></tbody>
+        </table>
+      </div>
+      <p class="hint">Click a ride to see its map, lean and speed.</p>
+    </section>
+
+    <section class="panel" id="detailPanel">
+      <h2 id="dTitle">Ride</h2>
+      <div class="detail">
+        <div style="display:grid; gap:8px; min-width:0;">
+          <div id="mapBox"></div>
+          <div class="legend" id="mapLegend"><span>Slow</span><span class="ramp"></span><span>Fast</span><span>· dots are events</span></div>
+        </div>
+        <div style="display:grid; gap:14px; align-content:start; min-width:0;">
+          <div class="facts" id="dFacts"></div>
+          <div><h3>Lean angle (°)</h3><div class="chart" id="leanChart"></div></div>
+          <div><h3>Speed (km/h)</h3><div class="chart" id="speedChart"></div></div>
+        </div>
+      </div>
+      <div><h3>Events</h3><div class="events" id="dEvents"></div></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(() => {
+  const SB = "https://lzlsownkuggmazxkhdwx.supabase.co";
+  const KEY = "sb_publishable_sAEEz7t9FsiZTiXNvpb6XA_bClWXRar"; // public key: safe in a web page
+  const STORE = "velometric-studio-session";
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const dur = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+    return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+  const kmh = ms => (Math.max(ms || 0, 0) * 3.6);
+  const fmtDate = d => new Date(d).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + " " +
+    new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const EVENT = { 1: "Hard brake", 2: "Hard acceleration", 3: "Sharp corner", 4: "Pothole / bump", 5: "Jump", 6: "Crash",
+    7: "Wheelie", 8: "Stoppie", 9: "Bike moved", 10: "Ride started", 11: "Ride stopped" };
+
+  // ---------- session (Supabase Auth over plain HTTPS) ----------
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(STORE)); } catch (e) { session = null; }
+  function saveSession(s) {
+    session = s ? { access_token: s.access_token, refresh_token: s.refresh_token,
+      expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), email: s.user?.email || session?.email } : null;
+    try { s ? localStorage.setItem(STORE, JSON.stringify(session)) : localStorage.removeItem(STORE); } catch (e) {}
+  }
+  async function auth(grant, body) {
+    const r = await fetch(`${SB}/auth/v1/token?grant_type=${grant}`, {
+      method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "Sign-in failed. Check your email and password.");
+    return j;
+  }
+  async function token() {
+    if (!session) throw new Error("signed out");
+    if (session.expires_at - 60 < Date.now() / 1000) saveSession(await auth("refresh_token", { refresh_token: session.refresh_token }));
+    return session.access_token;
+  }
+  async function api(path, opts = {}) {
+    const r = await fetch(`${SB}/rest/v1/${path}`, { ...opts,
+      headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json", ...(opts.headers || {}) } });
+    if (r.status === 401) { saveSession(null); show("login"); throw new Error("Session ended. Please sign in again."); }
+    if (!r.ok) throw new Error(`Server said ${r.status}`);
+    return r.json();
+  }
+
+  function show(view) {
+    $("loginForm").hidden = view !== "login";
+    $("notAdmin").hidden = view !== "notAdmin";
+    $("dash").hidden = view !== "dash";
+    $("who").hidden = view === "login";
+    $("whoEmail").textContent = session?.email || "";
+  }
+
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+    try {
+      saveSession(await auth("password", { email: $("email").value.trim(), password: $("password").value }));
+      $("password").value = "";
+      await loadAll();
+    } catch (err) { $("loginErr").textContent = err.message; }
+    $("loginBtn").disabled = false;
+  });
+  $("signOutBtn").addEventListener("click", () => {
+    if (session) fetch(`${SB}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` } }).catch(() => {});
+    saveSession(null); show("login");
+  });
+  $("refreshBtn").addEventListener("click", () => loadAll());
+
+  // ---------- load ----------
+  let rides = [], selectedId = null;
+  async function loadAll() {
+    try {
+      const isAdmin = await api("rpc/is_admin", { method: "POST", body: "{}" });
+      if (!isAdmin) { show("notAdmin"); return; }
+      rides = await api("rides?select=id,name,rider_name,device_id,start_at,distance_m,duration_s,moving_time_s,top_speed_ms,max_lean_left,max_lean_right,hardest_brake_g,stats&order=start_at.desc");
+      nameRiders();
+      show("dash");
+      renderAll();
+    } catch (err) {
+      if (!session) show("login");
+      console.error(err);
+    }
+  }
+
+  // Each ride gets a rider: the name typed in the app, or the name from a newer ride on the same phone,
+  // or "Unknown phone 1, 2..." for phones that never sent a name.
+  function nameRiders() {
+    const byPhone = {};
+    rides.forEach(r => { if (r.rider_name && r.device_id && !byPhone[r.device_id]) byPhone[r.device_id] = r.rider_name; }); // newest first
+    const unknown = {}; let n = 0;
+    rides.forEach(r => {
+      r.rider = r.rider_name || byPhone[r.device_id] || (unknown[r.device_id] ||= `Unknown phone ${++n}`);
+    });
+    const names = [...new Set(rides.map(r => r.rider))].sort((a, b) => a.startsWith("Unknown") - b.startsWith("Unknown") || a.localeCompare(b));
+    const sel = $("riderFilter"), keep = sel.value;
+    sel.innerHTML = '<option value="">Everyone</option>' + names.map(x => `<option>${esc(x)}</option>`).join("");
+    sel.value = names.includes(keep) ? keep : "";
+    $("riderHint").textContent = n ? "Riders set their name in the app under Settings → Profile." : "";
+  }
+  const shown = () => { const who = $("riderFilter").value; return who ? rides.filter(r => r.rider === who) : rides; };
+  $("riderFilter").addEventListener("change", renderAll);
+
+  function renderAll() {
+    renderTiles(); renderWeeks(); renderTable();
+    const list = shown();
+    const keep = list.find(r => r.id === selectedId) || list.find(r => r.distance_m > 50) || list[0];
+    if (keep) selectRide(keep.id); else $("detailPanel").hidden = true;
+  }
+
+  // ---------- summary ----------
+  function renderTiles() {
+    const rides = shown();
+    const total = rides.reduce((a, r) => a + r.distance_m, 0);
+    const time = rides.reduce((a, r) => a + (r.moving_time_s || 0), 0);
+    const top = Math.max(0, ...rides.map(r => r.top_speed_ms));
+    const lean = Math.max(0, ...rides.map(r => Math.max(r.max_lean_left, r.max_lean_right)));
+    const tiles = [
+      ["Rides", rides.length, ""],
+      ["Total distance", (total / 1000).toFixed(1), "km"],
+      ["Riding time", dur(time), ""],
+      ["Top speed", kmh(top).toFixed(0), "km/h"],
+      ["Best lean", Math.round(lean), "°"]
+    ];
+    $("tiles").innerHTML = tiles.map(([l, v, u]) => `<div class="tile"><span>${l}</span><b>${v}</b>${u ? `<small>${u}</small>` : ""}</div>`).join("");
+  }
+
+  function roadStars(s) {
+    if (!s || !s.has_sensor_data) return "–";
+    const r = s.average_roughness ?? 1;
+    const n = r < .06 ? 5 : r < .10 ? 4 : r < .16 ? 3 : r < .25 ? 2 : 1;
+    return "★".repeat(n);
+  }
+
+  function renderTable() {
+    const rides = shown();
+    $("rideRows").innerHTML = rides.length ? rides.map(r => {
+      const avg = r.moving_time_s > 0 ? kmh(r.distance_m / r.moving_time_s).toFixed(1) : "–";
+      return `<tr data-id="${r.id}" tabindex="0" class="${r.id === selectedId ? "sel" : ""}">
+        <td>${esc(r.name)}</td><td>${esc(r.rider)}</td><td>${fmtDate(r.start_at)}</td><td>${(r.distance_m / 1000).toFixed(2)}</td>
+        <td>${dur(r.moving_time_s)}</td><td>${avg}</td><td>${kmh(r.top_speed_ms).toFixed(0)}</td>
+        <td>${Math.round(r.max_lean_left)}°</td><td>${Math.round(r.max_lean_right)}°</td>
+        <td>${r.stats?.hard_brakes ?? 0}</td><td>${r.stats?.jumps ?? 0}</td><td>${roadStars(r.stats)}</td></tr>`;
+    }).join("") : '<tr><td colspan="12" class="empty">No rides for this rider yet.</td></tr>';
+  }
+  $("rideRows").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) selectRide(tr.dataset.id); });
+  $("rideRows").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-id]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); selectRide(tr.dataset.id); } });
+
+  // ---------- charts (hand-built SVG with hover) ----------
+  function tipIn(el) { let t = el.querySelector(".tip"); if (!t) { t = document.createElement("div"); t.className = "tip"; t.hidden = true; el.appendChild(t); } return t; }
+  function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v); }
+
+  function renderWeeks() {
+    const el = $("weekChart");
+    const monday = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const thisWeek = monday(new Date());
+    const weeks = [...Array(12)].map((_, i) => { const d = new Date(thisWeek); d.setDate(d.getDate() - (11 - i) * 7); return { start: d, km: 0, n: 0 }; });
+    shown().forEach(r => { const w = weeks.find(w => w.start.getTime() === monday(r.start_at).getTime()); if (w) { w.km += r.distance_m / 1000; w.n++; } });
+    const W = 900, H = 220, L = 40, B = 26, T = 10, max = niceMax(Math.max(...weeks.map(w => w.km)));
+    const bw = (W - L) / weeks.length, y = v => T + (H - T - B) * (1 - v / max);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Distance per week, last 12 weeks">`;
+    [0, .5, 1].forEach(f => { const v = max * f; s += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${+v.toFixed(1)}</text>`; });
+    weeks.forEach((w, i) => {
+      const x = L + i * bw + 4, h = H - B - y(w.km), bwid = bw - 8;
+      if (w.km > 0) s += `<path class="bar" d="M${x},${H - B} v${-Math.max(h - 4, 0)} q0,-4 4,-4 h${bwid - 8} q4,0 4,4 v${Math.max(h - 4, 0)} z"/>`;
+      s += `<rect class="hit" data-i="${i}" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}"/>`;
+      if (i % 2 === 1 || weeks.length < 8) s += `<text x="${x + bwid / 2}" y="${H - 8}" text-anchor="middle">${w.start.toLocaleDateString([], { month: "short", day: "numeric" })}</text>`;
+    });
+    s += `<text x="${L - 6}" y="${T - 0}" text-anchor="end" dy="-2">km</text></svg>`;
+    el.innerHTML = s;
+    const tip = tipIn(el), svg = el.querySelector("svg");
+    el.querySelectorAll(".hit").forEach(r => {
+      r.addEventListener("mouseenter", () => {
+        const w = weeks[r.dataset.i], box = svg.getBoundingClientRect(), k = box.width / W;
+        tip.innerHTML = `Week of ${w.start.toLocaleDateString([], { month: "short", day: "numeric" })}: <b>${w.km.toFixed(2)} km</b> · ${w.n} ride${w.n === 1 ? "" : "s"}`;
+        tip.style.left = ((+r.getAttribute("x") + bw / 2) * k) + "px"; tip.style.top = (y(w.km) * k) + "px"; tip.hidden = false;
+      });
+      r.addEventListener("mouseleave", () => { tip.hidden = true; });
+    });
+  }
+
+  function lineChart(el, xs, ys, unit, symmetric) {
+    if (xs.length < 2) { el.innerHTML = '<p class="hint">Not enough data in this ride.</p>'; return; }
+    const W = 520, H = 150, L = 34, B = 20, T = 8;
+    const ext = niceMax(Math.max(...ys.map(Math.abs)));
+    const lo = symmetric ? -ext : 0, hi = ext, x0 = xs[0], x1 = xs[xs.length - 1] || 1;
+    const X = t => L + (W - L) * ((t - x0) / (x1 - x0 || 1)), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    const pts = xs.map((t, i) => `${X(t).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join(" ");
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+    (symmetric ? [lo, 0, hi] : [0, hi / 2, hi]).forEach(v => { s += `<line class="grid" x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 5}" y="${Y(v) + 4}" text-anchor="end">${+v.toFixed(0)}</text>`; });
+    if (!symmetric) s += `<polygon class="area" points="${X(x0)},${Y(0)} ${pts} ${X(x1)},${Y(0)}"/>`;
+    s += `<polyline class="ln" points="${pts}"/>`;
+    s += `<text x="${L}" y="${H - 4}">0:00</text><text x="${W}" y="${H - 4}" text-anchor="end">${dur(x1 - x0)}</text>`;
+    s += `<line class="cross" y1="${T}" y2="${H - B}" visibility="hidden"/><circle class="mk" r="4.5" visibility="hidden"/>`;
+    s += `<rect class="hit" x="${L}" y="0" width="${W - L}" height="${H}"/></svg>`;
+    el.innerHTML = s;
+    const svg = el.querySelector("svg"), cross = svg.querySelector(".cross"), mk = svg.querySelector(".mk"), tip = tipIn(el);
+    svg.querySelector(".hit").addEventListener("mousemove", e => {
+      const box = svg.getBoundingClientRect(), k = box.width / W, vx = (e.clientX - box.left) / k;
+      const t = x0 + (vx - L) / (W - L) * (x1 - x0);
+      let i = 0; while (i < xs.length - 1 && xs[i + 1] < t) i++;
+      if (i < xs.length - 1 && Math.abs(xs[i + 1] - t) < Math.abs(xs[i] - t)) i++;
+      const px = X(xs[i]), py = Y(ys[i]);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      mk.setAttribute("cx", px); mk.setAttribute("cy", py); mk.setAttribute("visibility", "visible");
+      const v = symmetric ? `${Math.abs(ys[i]).toFixed(0)}${unit} ${ys[i] > 0.5 ? "right" : ys[i] < -0.5 ? "left" : ""}` : `${ys[i].toFixed(1)} ${unit}`;
+      tip.innerHTML = `${dur(xs[i] - x0)} · <b>${v}</b>`; tip.style.left = px * k + "px"; tip.style.top = py * k + "px"; tip.hidden = false;
+    });
+    svg.querySelector(".hit").addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); mk.setAttribute("visibility", "hidden"); tip.hidden = true; });
+  }
+
+  // ---------- ride detail ----------
+  let map = null;
+  const rampStops = [[0xa9, 0xc6, 0xff], [0x1f, 0x5f, 0xe0], [0x0a, 0x2a, 0x7a]];
+  function ramp(f) {
+    f = Math.max(0, Math.min(1, f)); const seg = f < .5 ? 0 : 1, g = (f - seg * .5) * 2, a = rampStops[seg], b = rampStops[seg + 1];
+    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * g)).join(",")})`;
+  }
+
+  async function selectRide(id) {
+    selectedId = id;
+    document.querySelectorAll("#rideRows tr").forEach(tr => tr.classList.toggle("sel", tr.dataset.id === id));
+    const r = rides.find(x => x.id === id); if (!r) return;
+    $("detailPanel").hidden = false;
+    $("dTitle").textContent = `${r.name} · ${r.rider} · ${fmtDate(r.start_at)}`;
+    const s = r.stats || {};
+    const facts = [
+      ["Distance", (r.distance_m / 1000).toFixed(2) + " km"], ["Moving time", dur(r.moving_time_s)], ["Top speed", kmh(r.top_speed_ms).toFixed(0) + " km/h"],
+      ["Climb", Math.round(s.climb || 0) + " m"], ["Hardest brake", (r.hardest_brake_g || 0).toFixed(2) + " g"], ["Road quality", roadStars(s)],
+      ["Wheelies", s.wheelies ?? 0], ["Potholes", s.potholes ?? 0], ["Longest airtime", (s.longest_airtime || 0).toFixed(2) + " s"]
+    ];
+    $("dFacts").innerHTML = facts.map(([l, v]) => `<div class="fact"><span>${l}</span><b>${esc(v)}</b></div>`).join("");
+    $("dEvents").innerHTML = '<p class="hint">Loading…</p>';
+
+    let detail;
+    try { detail = (await api(`rides?select=points,events&id=eq.${id}`))[0] || {}; }
+    catch (err) { $("dEvents").innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+    if (selectedId !== id) return;
+
+    const pts = (detail.points || []).filter(p => typeof p.latitude === "number" && typeof p.longitude === "number");
+    const evs = (detail.events || []).filter(e => e.type !== 10 && e.type !== 11);
+    const t = pts.map(p => new Date(p.time).getTime() / 1000);
+    lineChart($("leanChart"), t, pts.map(p => p.lean || 0), "°", true);
+    lineChart($("speedChart"), t, pts.map(p => kmh(p.speed)), "km/h", false);
+
+    $("dEvents").innerHTML = evs.length ? evs.map(e => `<div class="ev"><b>${EVENT[e.type] || "Event"}</b><span>${new Date(e.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })} · ${eventValue(e)}</span></div>`).join("")
+      : '<p class="hint">No events in this ride.</p>';
+
+    drawMap(pts, evs);
+  }
+
+  function eventValue(e) {
+    switch (e.type) {
+      case 1: return `${Math.abs(e.value).toFixed(2)} g` + (e.speed_before != null && e.speed_after != null ? ` · ${kmh(e.speed_before).toFixed(0)} → ${kmh(e.speed_after).toFixed(0)} km/h` : "");
+      case 2: case 4: case 6: return `${Math.abs(e.value).toFixed(2)} g`;
+      case 3: return `${Math.abs(e.value).toFixed(2)} g ${e.value >= 0 ? "right" : "left"}`;
+      case 5: return `${(e.value / 1000).toFixed(2)} s airtime`;
+      case 7: case 8: return `${Math.abs(e.value).toFixed(0)}° · ${(e.extra / 1000).toFixed(1)} s`;
+      default: return "";
+    }
+  }
+
+  function drawMap(pts, evs) {
+    const box = $("mapBox");
+    if (map) { map.remove(); map = null; }
+    if (pts.length < 2 || typeof L === "undefined") {
+      box.innerHTML = `<div class="nomap">${typeof L === "undefined" ? "The map couldn't load. Check your connection." : "No GPS route for this ride. It may have been recorded indoors."}</div>`;
+      $("mapLegend").hidden = true; return;
+    }
+    $("mapLegend").hidden = false;
+    box.innerHTML = '<div id="map"></div>';
+    map = L.map("map", { scrollWheelZoom: false });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+    const ll = pts.map(p => [p.latitude, p.longitude]);
+    L.polyline(ll, { color: "#ffffff", weight: 9, opacity: .9 }).addTo(map);
+    const top = Math.max(1, ...pts.map(p => p.speed || 0));
+    for (let i = 1; i < pts.length; i++) {
+      L.polyline([ll[i - 1], ll[i]], { color: ramp((pts[i].speed || 0) / top), weight: 5, opacity: 1 }).addTo(map);
+    }
+    L.circleMarker(ll[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#12804c", fillOpacity: 1 }).bindTooltip("Start").addTo(map);
+    L.circleMarker(ll[ll.length - 1], { radius: 7, color: "#fff", weight: 2, fillColor: "#0f1b2d", fillOpacity: 1 }).bindTooltip("Finish").addTo(map);
+    evs.filter(e => e.latitude != null).forEach(e => {
+      L.circleMarker([e.latitude, e.longitude], { radius: 6, color: "#fff", weight: 2, fillColor: e.type === 6 ? "#c62828" : "#a86300", fillOpacity: 1 })
+        .bindTooltip(`${EVENT[e.type] || "Event"} · ${eventValue(e)}`).addTo(map);
+    });
+    map.fitBounds(L.latLngBounds(ll), { padding: [24, 24] });
+  }
+
+  // ---------- start ----------
+  if (session) { show("dash"); loadAll(); } else show("login");
+})();
+</script>
+</body>
+</html>
