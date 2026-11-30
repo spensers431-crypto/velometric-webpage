@@ -1,0 +1,5 @@
+# Local Netlify folder
+.netlify
+
+# Supabase CLI temp files
+supabase/.temp
